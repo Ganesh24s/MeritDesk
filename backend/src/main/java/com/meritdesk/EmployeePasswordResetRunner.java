@@ -8,12 +8,14 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Component
-@ConditionalOnProperty(name = "MERITDESK_RESET_EMPLOYEE_PASSWORDS", havingValue = "true")
-public class EmployeePasswordResetRunner implements ApplicationRunner {
+@ConditionalOnProperty(
+    name = "meritdesk.reset.employee.passwords",
+    havingValue = "true"
+)public class EmployeePasswordResetRunner implements ApplicationRunner {
 
     private final AuthService authService;
 
-    @Value("${MERITDESK_TEMP_PASSWORD}")
+@Value("${meritdesk.temp.password}")
     private String temporaryPassword;
 
     public EmployeePasswordResetRunner(AuthService authService) {
