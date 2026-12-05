@@ -24,7 +24,10 @@ import org.springframework.stereotype.Component;
 
     @Override
     public void run(ApplicationArguments args) {
-        int count = authService.resetEmployeePasswords(temporaryPassword);
-        System.out.println("Employee passwords reset successfully. Count: " + count);
+        System.out.println("EMPLOYEE PASSWORD RESET RUNNER STARTED");
+
+    int count = authService.resetEmployeePasswords(temporaryPassword);
+
+    System.out.println("Employee passwords reset successfully. Count: " + count);
     }
 }
