@@ -58,7 +58,8 @@ public class AuthService {
         // Check if the user's company is active (for non-super-admins)
         if (user.getRole() != Role.SUPER_ADMIN && user.getCompany() != null) {
             if (user.getCompany().getStatus() != CompanyStatus.ACTIVE) {
-                throw new UnauthorizedException("Your company account is not active. Current status: " + user.getCompany().getStatus());
+                throw new UnauthorizedException(
+                        "Your company account is not active. Current status: " + user.getCompany().getStatus());
             }
         }
 
@@ -137,17 +138,18 @@ public class AuthService {
         }
 
         String token = String.format("%06d", new Random().nextInt(999999));
-        
+
         PasswordResetToken resetToken = PasswordResetToken.builder()
                 .token(token)
                 .user(user)
                 .expiresAt(LocalDateTime.now().plusHours(2))
                 .build();
-                
+
         passwordResetTokenRepository.save(resetToken);
-        
+
         emailService.sendPasswordResetEmail(user.getEmail(), user.getName(), token);
-        auditService.log(user, "PASSWORD_RESET_REQUESTED", "Password reset email sent to " + user.getEmail(), "User", user.getId());
+        auditService.log(user, "PASSWORD_RESET_REQUESTED", "Password reset email sent to " + user.getEmail(), "User",
+                user.getId());
     }
 
     @Transactional(readOnly = true)
@@ -226,7 +228,7 @@ public class AuthService {
         customer = userRepository.save(customer);
 
         Long companyId = company.getId();
-        String token = jwtTokenProvider.generateToken(customer.getId(), customer.getEmail(), 
+        String token = jwtTokenProvider.generateToken(customer.getId(), customer.getEmail(),
                 customer.getRole().name(), companyId);
 
         log.info("New customer registered: {} for company {}", customer.getEmail(), company.getName());
@@ -260,7 +262,7 @@ public class AuthService {
 
         // Generate invitation token
         String token = UUID.randomUUID().toString();
-        String skillIds = request.getSkillIds() != null 
+        String skillIds = request.getSkillIds() != null
                 ? request.getSkillIds().stream().map(String::valueOf).collect(Collectors.joining(","))
                 : null;
 
@@ -279,12 +281,12 @@ public class AuthService {
         // Send email
         emailService.sendInvitationEmail(request.getEmail(), request.getName(), token);
 
-        auditService.log(companyAdmin, "INVITE_EMPLOYEE", 
-                String.format("Invited %s (%s) as %s to dept %s", 
+        auditService.log(companyAdmin, "INVITE_EMPLOYEE",
+                String.format("Invited %s (%s) as %s to dept %s",
                         request.getName(), request.getEmail(), role, department.getName()),
                 "InvitationToken", invitation.getId());
 
-        log.info("Employee invitation sent: {} -> {} as {}", 
+        log.info("Employee invitation sent: {} -> {} as {}",
                 request.getEmail(), department.getName(), role);
     }
 
@@ -331,7 +333,7 @@ public class AuthService {
         invitationTokenRepository.save(invitation);
 
         // Generate token and return
-        String token = jwtTokenProvider.generateToken(user.getId(), user.getEmail(), 
+        String token = jwtTokenProvider.generateToken(user.getId(), user.getEmail(),
                 user.getRole().name(), user.getCompany().getId());
 
         log.info("Password set for invited user: {}", user.getEmail());
@@ -368,5 +370,24 @@ public class AuthService {
                 .role(user.getRole().name())
                 .active(user.isActive())
                 .build();
+    }
+
+    @Transactional
+    public int resetEmployeePasswords(String temporaryPassword) {
+
+        List<User> employees = userRepository.findAll().stream()
+                .filter(user -> user.getRole() == Role.EMPLOYEE
+                        || user.getRole() == Role.DEPARTMENT_ADMIN)
+                .toList();
+
+        String encodedPassword = passwordEncoder.encode(temporaryPassword);
+
+        for (User employee : employees) {
+            employee.setPassword(encodedPassword);
+        }
+
+        userRepository.saveAll(employees);
+
+        return employees.size();
     }
 }
