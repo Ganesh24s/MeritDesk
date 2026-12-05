@@ -50,3 +50,10 @@ app:
 razorpay:
   key-id: ${RAZORPAY_KEY_ID:rzp_test_TFjRYUVNwv8xOT}
   key-secret: ${RAZORPAY_KEY_SECRET:LZeKle7DJvJKyWaVy6vtEOyQ}
+
+meritdesk:
+  reset:
+    employee:
+      passwords: true
+  temp:
+    password: ${MERITDESK_TEMP_PASSWORD:Pass@123}
